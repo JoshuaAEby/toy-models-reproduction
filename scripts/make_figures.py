@@ -1,6 +1,9 @@
 """Figures for the README, drawn from saved runs (no training).
 
-    python scripts/make_figures.py N20_M5_RUN_DIR N2_M1_RUN_DIR [--out docs/figures]
+    python scripts/make_figures.py N20_M5_RUN_DIR N2_M1_RUN_DIR [--compare DEFAULT_RUN HIGH_LR_RUN] [--out docs/figures]
+
+N2_M1_RUN_DIR gives the initial-sign figure and the phase map. With --compare the phase map uses these two runs
+instead, and shows the seed majority at both learning rates.
 
 Needs the optional extra: uv sync --extra figures
 Writes n20_m5_sweep.png, n2_m1_phase_map.png, n2_m1_initial_signs.png and prints the numbers behind them.
@@ -82,19 +85,25 @@ def log_edges(v: np.ndarray) -> np.ndarray:
     return np.exp(np.concatenate([[2 * L[0] - mid[0]], mid, [2 * L[-1] - mid[-1]]]))
 
 
-def fig_phase(run, out: Path):
+def fig_phase(run, out: Path, high_lr=None):
     g = run.json("grid.json")
     I, D = np.array(g["importances"], float), np.array(g["densities"], float)
     names = list(analysis.REGIONS)
     cmap = ListedColormap([REGION_COLORS[r] for r in names])
-    fig, ax = plt.subplots(1, 2, figsize=(10, 4.9), layout="constrained", sharey=True)
-    K = run.config["n_seeds"]
-    panels = [("best_seed_region", f"Lowest-loss seed of {K}"),
-              ("majority_region", f"Majority of seeds, worst {g['drop_worst']} of {K} dropped")]
+    K, lr = run.config["n_seeds"], run.config["lr"]
+    panels = [(g, "best_seed_region", f"Lowest-loss seed of {K}\nlearning rate {lr:g}"),
+              (g, "majority_region", f"Majority of seeds, worst {g['drop_worst']} of {K} dropped\nlearning rate {lr:g}")]
+    if high_lr is not None:
+        h = high_lr.json("grid.json")
+        differ = {k for k in run.config if run.config[k] != high_lr.config.get(k)} - {"lr", "name", "plot", "require_clean", "device"}
+        assert not differ, f"runs differ in more than the learning rate: {differ}"
+        panels.append((h, "majority_region", f"Majority of seeds, worst {h['drop_worst']} of {K} dropped\n"
+                                             f"learning rate {high_lr.config['lr']:g}"))
+    fig, ax = plt.subplots(1, len(panels), figsize=(4.7 * len(panels) + 0.6, 5.1), layout="constrained", sharey=True)
     de, ie = log_edges(D), log_edges(I)
     seen = set()
-    for a, (key, title) in zip(ax, panels):
-        code = np.array([[names.index(r) for r in row] for row in g[key]])
+    for a, (src, key, title) in zip(ax, panels):
+        code = np.array([[names.index(r) for r in row] for row in src[key]])
         seen |= {names[c] for c in np.unique(code)}
         a.pcolormesh(de, ie, code, cmap=cmap, vmin=-0.5, vmax=len(names) - 0.5, edgecolors="white", linewidth=0.6)
         a.set(xscale="log", yscale="log", title=title, xlabel="density (probability a feature is non-zero)")
@@ -111,7 +120,8 @@ def fig_phase(run, out: Path):
     handles.append(Patch(fill=False, ec=INK, ls="--", label="band analysed for stuck seeds"))
     fig.legend(handles=handles, loc="outside lower center", ncols=len(handles), frameon=False)
     fig.suptitle(f"2 features in 1 dimension, {run.config['steps']:,} steps: "
-                 "clean regions for the best seed, speckle in the seed average", fontsize=11)
+                 + ("the best solution is clean; how often training finds it depends on the learning rate"
+                    if high_lr is not None else "clean regions for the best seed, speckle in the seed average"), fontsize=11)
     fig.savefig(out)
     plt.close(fig)
 
@@ -154,12 +164,16 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("n20_run")
     ap.add_argument("n2_run")
+    ap.add_argument("--compare", nargs=2, metavar=("DEFAULT_RUN", "HIGH_LR_RUN"))
     ap.add_argument("--out", type=Path, default=Path("docs/figures"))
     a = ap.parse_args()
     a.out.mkdir(parents=True, exist_ok=True)
     fig_n20(load_run(a.n20_run), a.out / "n20_m5_sweep.png")
     n2 = load_run(a.n2_run)
-    fig_phase(n2, a.out / "n2_m1_phase_map.png")
+    if a.compare:
+        fig_phase(load_run(a.compare[0]), a.out / "n2_m1_phase_map.png", load_run(a.compare[1]))
+    else:
+        fig_phase(n2, a.out / "n2_m1_phase_map.png")
     fig_signs(n2, a.out / "n2_m1_initial_signs.png")
     print("wrote", *sorted(str(p) for p in a.out.glob("*.png")))
 

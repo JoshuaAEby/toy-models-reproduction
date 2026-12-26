@@ -21,14 +21,17 @@ removes the speckle, but whether the paper used one is unknown. See [Limits](#li
 
 ## 2. Phase map: 2 features, 1 dimension
 
-![Region maps for the best seed and for the seed majority](docs/figures/n2_m1_phase_map.png)
+![Region maps: best seed, seed majority at learning rate 0.001, and seed majority at 0.1](docs/figures/n2_m1_phase_map.png)
 
-A 20 × 20 grid of feature-2 importance and density, 10 seeds per point, 30,000 steps.
+A 20 × 20 grid of feature-2 importance and density, 10 seeds per point, 10,000 steps. The first two maps are identical
+at 30,000 steps.
 
 - The lowest-loss seed at each point gives three contiguous regions: feature 2 not learned, feature 2 given the
   dimension, and superposition (both features stored with opposite signs), which widens as density falls.
 - Dropping the worst seed and taking the majority of the other nine leaves speckle, because at many points more
   than one seed is stuck in a higher-loss solution.
+- At 100 times the learning rate, from the same initial weights, most seeds escape and the majority map is nearly clean.
+  The larger rate was tried after seeing the speckle; the notebook's 0.001 is the default throughout (section 4).
 
 ### Checking the boundaries
 
@@ -47,7 +50,8 @@ five starting points instead of training ([results](docs/results/n2_m1_optimum.j
 ![Initial weights of the band's seeds, marked by outcome](docs/figures/n2_m1_initial_signs.png)
 
 In the dashed band above (importance 0.4 to 2.4, density 0.2 or less; 1,040 seeds) the best seed is always in
-superposition. A seed counts as stuck if its two weights end with the same sign.
+superposition. A seed counts as stuck if its two weights end with the same sign. These numbers are from the
+30,000-step run at learning rate 0.001.
 
 | Initial signs | Seeds | Stuck | Reached superposition |
 |---|---|---|---|
@@ -121,7 +125,10 @@ uv sync --extra figures
 uv run python -m unittest discover -s tests -t .
 uv run python -m tms.experiments.repro_n20_m5
 uv run python -m tms.experiments.repro_n2_m1 --steps 30000
-uv run python scripts/make_figures.py runs/repro-n20-m5/<run> runs/repro-n2-m1/<run>
+uv run python -m tms.experiments.repro_n2_m1
+uv run python -m tms.experiments.repro_n2_m1 --lr 0.1
+uv run python scripts/make_figures.py runs/repro-n20-m5/<run> runs/repro-n2-m1/<30,000-step run> \
+    --compare runs/repro-n2-m1/<default run> runs/repro-n2-m1/<0.1 run>
 ```
 
 On an RTX 2070 (170 W limit) the two experiments took 10 s and 140 s. The section 1 run was bitwise identical when
