@@ -1,4 +1,4 @@
-# Toy Models of Superposition: a small reproduction
+# Toy Models of Superposition: reproduction (current: phase 1)
 
 A reproduction of two experiments from [Toy Models of Superposition](https://transformer-circuits.pub/2022/toy_model/index.html)
 (Elhage et al., 2022), with a look at why some seeds in the two-feature model end in a worse solution.
