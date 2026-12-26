@@ -8,12 +8,13 @@ import os
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import torch
 
 from tms import analysis
 from tms.config import RunConfig, parse_config
-from tms.env import configure_process, environment_record
+from tms.env import configure_process, environment_record, resolve_device
 from tms.load import list_runs, load_run
 from tms.model import ToyModel
 from tms.runlog import Run
@@ -43,6 +44,20 @@ class TestConfig(unittest.TestCase):
     def test_defaults_match_notebook(self):
         c = RunConfig()
         self.assertEqual((c.lr, c.batch_size, c.steps, c.weight_decay), (1e-3, 1024, 10_000, 0.01))
+
+
+class TestDevice(unittest.TestCase):
+    def test_cuda_device_always_has_index(self):
+        # torch.cuda.set_device rejects a bare "cuda" device. Needs no GPU: only device objects are made.
+        with mock.patch("torch.cuda.is_available", return_value=True):
+            self.assertEqual(resolve_device("auto"), torch.device("cuda", 0))
+        self.assertEqual(resolve_device("cuda"), torch.device("cuda", 0))
+        self.assertEqual(resolve_device("cuda:1"), torch.device("cuda", 1))
+
+    def test_cpu(self):
+        with mock.patch("torch.cuda.is_available", return_value=False):
+            self.assertEqual(resolve_device("auto"), torch.device("cpu"))
+        self.assertEqual(resolve_device("cpu"), torch.device("cpu"))
 
 
 class TestSeeding(unittest.TestCase):

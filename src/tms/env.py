@@ -57,8 +57,11 @@ def precision_settings() -> dict:
 
 def resolve_device(spec: str = "auto") -> torch.device:
     if spec == "auto":
-        return torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    return torch.device(spec)
+        spec = "cuda" if torch.cuda.is_available() else "cpu"
+    device = torch.device(spec)
+    if device.type == "cuda" and device.index is None:
+        device = torch.device("cuda", 0)  # torch.cuda.set_device needs an explicit index
+    return device
 
 
 def _run(cmd: list[str], cwd: Path | None = None, timeout: float = 20) -> tuple[int, str]:
