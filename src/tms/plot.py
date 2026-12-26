@@ -1,5 +1,5 @@
-"""Optional figures. matplotlib is not in the lock yet; every function returns None and prints a note
-if it is missing. Adding it changes uv.lock, so that waits for Josh's yes."""
+"""Optional quick-look figures, saved in the run folder. matplotlib is the optional extra "figures"; every function
+returns None and prints a note if it is missing. The README figures come from scripts/make_figures.py."""
 from __future__ import annotations
 
 from pathlib import Path
