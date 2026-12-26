@@ -6,8 +6,9 @@ A reproduction of two experiments from [Toy Models of Superposition](https://tra
 The model is `x' = ReLU(WᵀW x + b)`, trained to reconstruct sparse features of differing importance through
 fewer hidden dimensions than there are features.
 
-**Status: a qualitative reproduction.** The main features of the paper's results appear. The boundaries between
-regions have not been compared with the paper's figure. See [Limits](#limits).
+**Status: a qualitative reproduction.** The main features of the paper's results appear, and the region boundaries in the
+two-feature model match the paper's figure to within the grid spacing used here. One difference is unexplained: the
+seed average is speckled here and nearly clean in the paper. See [Limits](#limits).
 
 ## 1. Sparsity sweep: 20 features, 5 dimensions
 
@@ -28,6 +29,18 @@ A 20 × 20 grid of feature-2 importance and density, 10 seeds per point, 30,000 
 - Dropping the worst seed and taking the majority of the other nine leaves speckle, because at many points more
   than one seed is stuck in a higher-loss solution.
 
+### Checking the boundaries
+
+`scripts/optimum_n2_m1.py` finds the best solution at each grid point directly, by minimising the expected loss from
+five starting points instead of training ([results](docs/results/n2_m1_optimum.json)).
+
+- It agrees with the lowest-loss trained seed at 398 of 400 points. The other two lie on a boundary, where the
+  competing solutions differ in loss by less than 1%.
+- The boundary in the paper's empirical diagram, read from the image, falls in the same grid interval as the computed
+  one at all 20 importances.
+- The paper's theoretical boundary lies at slightly lower density, by less than one grid step. That is expected, since
+  it fixes the weights at 0 and ±1 while here they are free.
+
 ## 3. What predicts a stuck seed
 
 ![Initial weights of the band's seeds, marked by outcome](docs/figures/n2_m1_initial_signs.png)
@@ -46,13 +59,22 @@ superposition. A seed counts as stuck if its two weights end with the same sign.
 - Stuck seeds have a median 18 times the loss of the best seed at the same point. Training for 30,000 steps
   instead of 10,000 changes the stuck share only from 46.9% to 46.7%.
 
-This is consistent with a local minimum chosen mostly by the initial signs. A possible mechanism is a barrier where
-a weight must pass through zero to change sign. That has not been tested.
+**The stuck state is a real local minimum.** The direct minimisation finds a worse solution with same-sign weights,
+stable to every small change, at 131 of the 400 points. Those points are the only ones where seeds get stuck: 590 of
+their 1,310 seeds do, and none of the 1,750 seeds at the other superposition points. At three points checked, the loss
+rises by 1% to 4% between the stuck and the best solution and peaks where a weight passes through zero.
+
+**Related work.** Tom McGrath's comment in the paper's
+[Comments & Replications](https://transformer-circuits.pub/2022/toy_model/index.html#comments) solves this model
+without biases. It reports a solution with similar rather than opposite weights, loss surfaces with two minima, and
+that the global minimum can have the smaller basin. The results here look like the same effect with biases included.
 
 ## Limits
 
-- **Boundaries not checked.** The region boundaries have not been compared with the paper's figure, or with a direct
-  minimisation of the loss.
+- **The speckle is not explained.** The paper also drops the worst of ten seeds, but its empirical diagram is nearly
+  clean. The notebook's initialisation does not remove the speckle: 47% of the band's seeds still get stuck. The paper
+  does not state its training settings, so the cause is unknown.
+- **The boundary comparison is coarse.** It uses 20 densities per importance and values read from an image.
 - **Training settings are assumed.** The paper does not state them. They come from the
   [authors' notebook](https://github.com/anthropics/toy-models-of-superposition) (AdamW, learning rate 1e-3, batch
   1,024, 10,000 steps), which has no cell for either experiment here. Initialisation differs: each model is
