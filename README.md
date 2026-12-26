@@ -15,7 +15,7 @@ regions have not been compared with the paper's figure. See [Limits](#limits).
 
 - With dense data (sparsity 0), exactly the 5 most important features are represented (‖W_i‖ > 0.5).
 - The count rises to 14 at sparsity 0.997, with interference between features (off-diagonal overlaps) and
-  mostly negative biases on the represented features.
+  negative biases on all 14 of them.
 
 ## 2. Phase map: 2 features, 1 dimension
 
