@@ -7,8 +7,9 @@ The model is `x' = ReLU(WᵀW x + b)`, trained to reconstruct sparse features of
 fewer hidden dimensions than there are features.
 
 **Status: a qualitative reproduction.** The main features of the paper's results appear, and the region boundaries in the
-two-feature model match the paper's figure to within the grid spacing used here. One difference is unexplained: the
-seed average is speckled here and nearly clean in the paper. See [Limits](#limits).
+two-feature model match the paper's figure to within the grid spacing used here. One difference remains: at
+the notebook's learning rate the seed average is speckled here and nearly clean in the paper. A larger learning rate
+removes the speckle, but whether the paper used one is unknown. See [Limits](#limits).
 
 ## 1. Sparsity sweep: 20 features, 5 dimensions
 
@@ -69,11 +70,36 @@ rises by 1% to 4% between the stuck and the best solution and peaks where a weig
 without biases. It reports a solution with similar rather than opposite weights, loss surfaces with two minima, and
 that the global minimum can have the smaller basin. The results here look like the same effect with biases included.
 
+## 4. A larger learning rate frees most stuck seeds
+
+The same grid and the same initial weights, with 10,000 steps at other learning rates and batch sizes. "Stuck" is the
+share of seeds with same-sign final weights at the 131 points that have the second minimum.
+
+| Learning rate | Batch | Stuck | Majority map matches the computed optimum |
+|---|---|---|---|
+| 0.001 (default here) | 1,024 | 47% | 337 of 400 |
+| 0.001 | 128 | 47% | 337 |
+| 0.001 | 16 | 46% | 333 |
+| 0.003 | 1,024 | 45% | 341 |
+| 0.01 | 1,024 | 41% | 345 |
+| 0.01 | 32 | 23% | 351 |
+| 0.03 | 1,024 | 29% | 368 |
+| 0.03 | 128 | 13% | 392 |
+| 0.1 | 1,024 | 8% | 396 |
+
+- Learning rate matters most. Smaller batches help only when the steps are already large.
+- The best seed matches the computed optimum at 396 to 400 points at every setting, so what changes is how often
+  training finds the best solution, not what it is.
+- The cost is noise: at 0.1, seeds that reach superposition end with about 10% higher loss than at 0.001.
+
+So training settings alone can produce either a speckled or a nearly clean map. This does not show which settings the
+paper used; the notebook's default is 0.001. Each setting was run once, with one base seed.
+
 ## Limits
 
-- **The speckle is not explained.** The paper also drops the worst of ten seeds, but its empirical diagram is nearly
-  clean. The notebook's initialisation does not remove the speckle: 47% of the band's seeds still get stuck. The paper
-  does not state its training settings, so the cause is unknown.
+- **The difference in speckle is not settled.** The paper also drops the worst of ten seeds, but its empirical diagram
+  is nearly clean. A larger learning rate reproduces that (section 4); the notebook's initialisation does not (47% of
+  the band's seeds still get stuck). The paper does not state its training settings.
 - **The boundary comparison is coarse.** It uses 20 densities per importance and values read from an image.
 - **Training settings are assumed.** The paper does not state them. They come from the
   [authors' notebook](https://github.com/anthropics/toy-models-of-superposition) (AdamW, learning rate 1e-3, batch
